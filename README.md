@@ -26,7 +26,7 @@ Add the URL of your hosted GitHub Pages repository to the list of active package
 
 
    ```
-    echo 'https://g6094199.github.io/openwrt-repo/packages/"YOUR ARCH'/packages/packages.adb >> /etc/apk/repositories.d/customfeeds.list
+    echo 'https://g6094199.github.io/openwrt-repo/packages/"YOUR ARCH"/packages/packages.adb' >> /etc/apk/repositories.d/customfeeds.list
 
    ```
 
