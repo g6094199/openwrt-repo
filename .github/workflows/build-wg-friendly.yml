@@ -56,8 +56,10 @@ jobs:
           # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
           for ARCH in "${ARCHS[@]}"; do
             echo "Erstelle Feed-Struktur für: $ARCH"
-            mkdir -p "deploy/packages/$ARCH/g6094199"
-            cp tmp_feed/* "deploy/packages/$ARCH/g6094199/"
+            #mkdir -p "deploy/packages/$ARCH/g6094199"
+            #cp tmp_feed/* "deploy/packages/$ARCH/g6094199/"
+            mkdir -p "deploy/packages/$ARCH/packages"
+            cp tmp_feed/* "deploy/packages/$ARCH/packages/"
           done
 
           # EXTRA-SCHRITT: Generiert den passenden Public-Key direkt aus dem GitHub-Secret
