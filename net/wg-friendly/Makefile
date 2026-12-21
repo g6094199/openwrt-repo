@@ -41,6 +41,8 @@ define Package/wg-friendly/install
 
 	$(INSTALL_DIR) $(1)/usr/share/doc/wg-friendly
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/README.md $(1)/usr/share/doc/wg-friendly/README.md
+	@test -s $(1)/usr/bin/wg-friendly || { echo "Error: wg-friendly payload is missing or empty" >&2; exit 1; }
+	@test -s $(1)/usr/share/doc/wg-friendly/README.md || { echo "Error: wg-friendly README payload is missing or empty" >&2; exit 1; }
 endef
 
 $(eval $(call BuildPackage,wg-friendly))

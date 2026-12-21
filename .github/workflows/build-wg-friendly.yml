@@ -45,13 +45,28 @@ jobs:
           mkdir -p tmp_feed
           
           # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
-          find bin/ -type f -name "wg-friendly*.apk" -exec cp -v {} tmp_feed/ \;
-          find bin/ -type f -name "packages.adb*" -exec cp -v {} tmp_feed/ \;
+          mapfile -t APK_FILES < <(find bin/ -type f -name "wg-friendly*.apk" -print)
+          mapfile -t INDEX_FILES < <(find bin/ -type f -name "packages.adb*" -print)
 
-          if [ -z "$(ls -A tmp_feed)" ]; then
-            echo "Fehler: Das Skriptpaket wg-friendly oder der Index wurde nicht im SDK-Pfad gefunden!"
+          if [ "${#APK_FILES[@]}" -eq 0 ]; then
+            echo "Fehler: Kein wg-friendly APK wurde im SDK-Ausgabeordner gefunden!"
             exit 1
           fi
+          if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
+            echo "Fehler: Kein APK-Paketindex wurde im SDK-Ausgabeordner gefunden!"
+            exit 1
+          fi
+
+          for apk in "${APK_FILES[@]}"; do
+            if [ ! -s "$apk" ]; then
+              echo "Fehler: Leeres APK-Artefakt: $apk"
+              exit 1
+            fi
+            cp -v "$apk" tmp_feed/
+          done
+          for index in "${INDEX_FILES[@]}"; do
+            cp -v "$index" tmp_feed/
+          done
 
           # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
           for ARCH in "${ARCHS[@]}"; do
