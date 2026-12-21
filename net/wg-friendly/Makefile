@@ -8,7 +8,8 @@ PKG_SOURCE_PROTO:=git
 # Hier ist deine exakte Wunsch-URL ohne .git Endung hinterlegt:
 PKG_SOURCE_URL:=https://github.com/g6094199/OpenWRT-Wireguard-friendly-cli-peernames
 PKG_SOURCE_VERSION:=main
-PKG_MIRROR_HASH:=skip
+PKG_HASH:=275d339bda6e920a551e108038340fb344c7031400add383e2a19d5ce6993d7f
+PKG_MIRROR_HASH:=275d339bda6e920a551e108038340fb344c7031400add383e2a19d5ce6993d7f
 
 PKG_MAINTAINER:=g6094199
 PKG_LICENSE:=GPL-3.0
