@@ -110,5 +110,3 @@ jobs:
           publish_dir: ./deploy
           publish_branch: gh-pages
           force_orphan: true
-          
-//hier kann ihre mist sten
