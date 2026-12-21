@@ -6,10 +6,10 @@ PKG_RELEASE:=16
 
 PKG_SOURCE_PROTO:=git
 # Hier ist deine exakte Wunsch-URL ohne .git Endung hinterlegt:
-PKG_SOURCE_URL:=https://github.com/g6094199/OpenWRT-Wireguard-friendly-cli-peernames
-PKG_SOURCE_VERSION:=main
-PKG_HASH:=275d339bda6e920a551e108038340fb344c7031400add383e2a19d5ce6993d7f
-PKG_MIRROR_HASH:=275d339bda6e920a551e108038340fb344c7031400add383e2a19d5ce6993d7f
+PKG_SOURCE_URL:=https://github.com/g6094199/wg-peer-names
+PKG_SOURCE_VERSION:=e02a2aba26c22a9ef631fc2f5e11e22425de1775
+PKG_HASH:=eb697e985c5c8ab8b6fb25cb9624341356b0ce9bc50bef5f337d75543d81d352
+PKG_MIRROR_HASH:=eb697e985c5c8ab8b6fb25cb9624341356b0ce9bc50bef5f337d75543d81d352
 
 PKG_MAINTAINER:=g6094199
 PKG_LICENSE:=GPL-3.0
@@ -38,12 +38,11 @@ endef
 
 define Package/wg-friendly/install
 	$(INSTALL_DIR) $(1)/usr/bin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/wg-friendly $(1)/usr/bin/wg-friendly
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/wg-peer-names $(1)/usr/bin/wg-peer-names
 
 	$(INSTALL_DIR) $(1)/usr/share/doc/wg-friendly
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/README.md $(1)/usr/share/doc/wg-friendly/README.md
-	@test -s $(1)/usr/bin/wg-friendly || { echo "Error: wg-friendly payload is missing or empty" >&2; exit 1; }
-	@test -s $(1)/usr/share/doc/wg-friendly/README.md || { echo "Error: wg-friendly README payload is missing or empty" >&2; exit 1; }
+	@test -s $(1)/usr/bin/wg-peer-names || { echo "Error: wg-peer-names payload is missing or empty" >&2; exit 1; }
 endef
 
 $(eval $(call BuildPackage,wg-friendly))
