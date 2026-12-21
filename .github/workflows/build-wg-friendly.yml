@@ -46,7 +46,9 @@ jobs:
           
           # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
           mapfile -t APK_FILES < <(find bin/ -type f -name "wg-friendly*.apk" -print)
-          mapfile -t INDEX_FILES < <(find bin/ -type f -name "packages.adb*" -print)
+          # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
+          # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
+          mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
 
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
             echo "Fehler: Kein wg-friendly APK wurde im SDK-Ausgabeordner gefunden!"
