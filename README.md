@@ -15,10 +15,10 @@ To allow your router to trust the signed packages, you must install the public k
 2. Paste the contents of the public key into the file.
 
     ```
-    echo '-----BEGIN PUBLIC KEY-----
-    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcUlsK/z3CLqfZ5pafb1s9FCGfn4c
-    RGCRcbUcwDl6fJLgstWmDAhbRnah/HnlHC3cKE2HS5lAEW2oP+YRvGV9tA==
-    -----END PUBLIC KEY-----' >> /etc/apk/keys/custom_feed.pub
+    mkdir -p /etc/apk/keys
+    wget -O /etc/apk/keys/custom_feed.pub \
+      https://g6094199.github.io/openwrt-repo/packages/g6094199.pem
+    chmod 0644 /etc/apk/keys/custom_feed.pub
     ```
 
 ### Step 2: Register the Repository
