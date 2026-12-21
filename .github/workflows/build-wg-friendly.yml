@@ -1,4 +1,4 @@
-name: Build and Sign OpenWrt 25.12 APK Feed
+name: Build and Sign wg-peer-names APK Feed
 
 on:
   push:
@@ -28,7 +28,8 @@ jobs:
           PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
           FEED_DIR: ${{ github.workspace }}
           ARTIFACTS_DIR: ${{ github.workspace }}
-          V: sc
+          BUILD_LOG: 1
+          V: 1
 
       - name: Prepare Feed for Deployment
         run: |
