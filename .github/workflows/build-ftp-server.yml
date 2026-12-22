@@ -55,18 +55,20 @@ jobs:
 
           mkdir -p tmp_feed
           
-          # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
+          # Sucht die erzeugten APK-Dateien im SDK-Ausgabeordner
           mapfile -t APK_FILES < <(find bin/ -type f -name "luci-app-vsftpd*.apk" -print)
-          # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
-          # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
-          mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
 
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
             echo "Fehler: Kein luci-app-vsftpd APK wurde im SDK-Ausgabeordner gefunden!"
             exit 1
           fi
-          if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein APK-Paketindex wurde im SDK-Ausgabeordner gefunden!"
+
+          APK_BIN="$(command -v apk || true)"
+          if [ -z "$APK_BIN" ] && [ -x staging_dir/host/bin/apk ]; then
+            APK_BIN="$GITHUB_WORKSPACE/staging_dir/host/bin/apk"
+          fi
+          if [ -z "$APK_BIN" ]; then
+            echo "Fehler: apk wurde weder im PATH noch im OpenWrt-SDK gefunden!"
             exit 1
           fi
 
@@ -77,24 +79,26 @@ jobs:
             fi
             cp -v "$apk" tmp_feed/
           done
-          for index in "${INDEX_FILES[@]}"; do
-            cp -v "$index" tmp_feed/
-          done
+
+          echo "${{ secrets.APK_PRIVATE_KEY }}" > private_key.pem
+          trap 'rm -f private_key.pem' EXIT
+          openssl pkey -in private_key.pem -pubout -out "deploy/packages/g6094199.pem"
 
           # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
           for ARCH in "${ARCHS[@]}"; do
             echo "Erstelle Feed-Struktur für: $ARCH"
-            mkdir -p "deploy/packages/$ARCH/packages"
-            rm -f "deploy/packages/$ARCH/packages/luci-app-vsftpd"*.apk
-            cp tmp_feed/luci-app-vsftpd*.apk "deploy/packages/$ARCH/packages/"
-            cp tmp_feed/packages.adb* "deploy/packages/$ARCH/packages/"
+            PKGDIR="deploy/packages/$ARCH/packages"
+            mkdir -p "$PKGDIR"
+            rm -f "$PKGDIR/luci-app-vsftpd"*.apk
+            cp tmp_feed/luci-app-vsftpd*.apk "$PKGDIR/"
+            rm -f "$PKGDIR"/packages.adb*
+            (
+              cd "$PKGDIR"
+              "$APK_BIN" index -o packages.adb *.apk
+              "$APK_BIN" sign --key "$GITHUB_WORKSPACE/private_key.pem" packages.adb
+            )
           done
 
-          # EXTRA-SCHRITT: Generiert den passenden Public-Key direkt aus dem GitHub-Secret
-          echo "${{ secrets.APK_PRIVATE_KEY }}" > private_key.pem
-          openssl pkey -in private_key.pem -pubout -out "deploy/packages/g6094199.pem"
-          rm -f private_key.pem
-          
           rm -rf tmp_feed
 
       - name: Deploy to GitHub Pages
