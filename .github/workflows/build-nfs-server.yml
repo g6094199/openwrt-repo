@@ -1,4 +1,4 @@
-name: Build and Sign wg-peer-names APK Feed
+name: Build and Sign luci-app-nfs-server APK Feed
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         env:
           ARCH: x86_64-openwrt-25.12
           FEEDNAME: g6094199
-          PACKAGES: wg-peer-names
+          PACKAGES: luci-app-nfs-server
           INDEX: 1
           PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
           FEED_DIR: ${{ github.workspace }}
@@ -46,13 +46,13 @@ jobs:
           mkdir -p tmp_feed
           
           # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
-          mapfile -t APK_FILES < <(find bin/ -type f -name "wg-peer-names*.apk" -print)
+          mapfile -t APK_FILES < <(find bin/ -type f -name "luci-app-nfs-server*.apk" -print)
           # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
           # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
           mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
 
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein wg-peer-names APK wurde im SDK-Ausgabeordner gefunden!"
+            echo "Fehler: Kein luci-app-nfs-server APK wurde im SDK-Ausgabeordner gefunden!"
             exit 1
           fi
           if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
