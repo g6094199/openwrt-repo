@@ -1,9 +1,6 @@
-name: Build and Sign wg-peer-names APK Feed
+name: Build and Sign luci-app-vsftpd APK Feed
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -18,12 +15,20 @@ jobs:
       - name: Checkout Feed-Repository
         uses: actions/checkout@v4
 
+      - name: Checkout Existing GitHub Pages Feed
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: existing-feed
+          fetch-depth: 1
+
       - name: Build and Sign Packages via OpenWrt SDK
         uses: openwrt/gh-action-sdk@main
         env:
           ARCH: x86_64-openwrt-25.12
           FEEDNAME: g6094199
-          PACKAGES: wg-peer-names
+          PACKAGES: luci-app-vsftpd
           INDEX: 1
           PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
           FEED_DIR: ${{ github.workspace }}
@@ -43,16 +48,21 @@ jobs:
             "powerpc_464fp" "powerpc_85xx" "arc_arc700" "arc_archs" "riscv64_rv64imafdc_lp64d"
           )
 
+          mkdir -p deploy
+          if [ -d existing-feed ]; then
+            cp -a existing-feed/. deploy/
+          fi
+
           mkdir -p tmp_feed
           
           # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
-          mapfile -t APK_FILES < <(find bin/ -type f -name "wg-peer-names*.apk" -print)
+          mapfile -t APK_FILES < <(find bin/ -type f -name "luci-app-vsftpd*.apk" -print)
           # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
           # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
           mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
 
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein wg-peer-names APK wurde im SDK-Ausgabeordner gefunden!"
+            echo "Fehler: Kein luci-app-vsftpd APK wurde im SDK-Ausgabeordner gefunden!"
             exit 1
           fi
           if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
@@ -74,10 +84,10 @@ jobs:
           # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
           for ARCH in "${ARCHS[@]}"; do
             echo "Erstelle Feed-Struktur für: $ARCH"
-            #mkdir -p "deploy/packages/$ARCH/g6094199"
-            #cp tmp_feed/* "deploy/packages/$ARCH/g6094199/"
             mkdir -p "deploy/packages/$ARCH/packages"
-            cp tmp_feed/* "deploy/packages/$ARCH/packages/"
+            rm -f "deploy/packages/$ARCH/packages/luci-app-vsftpd"*.apk
+            cp tmp_feed/luci-app-vsftpd*.apk "deploy/packages/$ARCH/packages/"
+            cp tmp_feed/packages.adb* "deploy/packages/$ARCH/packages/"
           done
 
           # EXTRA-SCHRITT: Generiert den passenden Public-Key direkt aus dem GitHub-Secret
@@ -93,4 +103,4 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./deploy
           publish_branch: gh-pages
-          force_orphan: true
+          keep_files: true

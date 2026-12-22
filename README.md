@@ -8,8 +8,9 @@ OpenWrt package repository for built packages maintained by this account.
 |---|---|---|
 | `wg-peer-names` | ucode tool that displays friendly WireGuard peer names | `apk add wg-peer-names` |
 | `luci-app-nfs-server` | LuCI web interface for managing NFS shares | `apk add luci-app-nfs-server` |
+| `luci-app-vsftpd` | LuCI web interface for configuring the VSFTPD FTP server | `apk add luci-app-vsftpd` |
 
-The package files are provided for OpenWrt 25.12 through `apk`. Both packages are architecture-independent, but the feed is mirrored into each supported router architecture.
+The package files are provided for OpenWrt 25.12 through `apk`. These packages are architecture-independent, but the feed is mirrored into each supported router architecture.
 
 # Installation
 
@@ -43,7 +44,7 @@ printf 'https://g6094199.github.io/openwrt-repo/packages/%s/packages/packages.ad
 
 ### Step 3: Update and Install Packages
 
-Refresh the local package index and install one or both packages from the feed:
+Refresh the local package index and install one or more packages from the feed:
 
 ```sh
 # Update the package index
@@ -54,6 +55,9 @@ apk add wg-peer-names
 
 # Install the LuCI NFS Server application
 apk add luci-app-nfs-server
+
+# Install the LuCI VSFTPD application
+apk add luci-app-vsftpd
 ```
 
 Use `apk info` to verify that the packages are installed:
@@ -61,6 +65,7 @@ Use `apk info` to verify that the packages are installed:
 ```sh
 apk info wg-peer-names
 apk info luci-app-nfs-server
+apk info luci-app-vsftpd
 ```
 
 If the setup is correct, `apk` will download and install the packages without any untrusted-signature warnings.

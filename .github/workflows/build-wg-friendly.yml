@@ -1,9 +1,6 @@
 name: Build and Sign wg-peer-names APK Feed
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -17,6 +14,14 @@ jobs:
     steps:
       - name: Checkout Feed-Repository
         uses: actions/checkout@v4
+
+      - name: Checkout Existing GitHub Pages Feed
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: existing-feed
+          fetch-depth: 1
 
       - name: Build and Sign Packages via OpenWrt SDK
         uses: openwrt/gh-action-sdk@main
@@ -42,6 +47,11 @@ jobs:
             "mipsel_24kc" "mipsel_74kc" "mipsel_mips32" "mips_24kc" "mips_74kc" "mips_mips32"
             "powerpc_464fp" "powerpc_85xx" "arc_arc700" "arc_archs" "riscv64_rv64imafdc_lp64d"
           )
+
+          mkdir -p deploy
+          if [ -d existing-feed ]; then
+            cp -a existing-feed/. deploy/
+          fi
 
           mkdir -p tmp_feed
           
@@ -74,10 +84,10 @@ jobs:
           # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
           for ARCH in "${ARCHS[@]}"; do
             echo "Erstelle Feed-Struktur für: $ARCH"
-            #mkdir -p "deploy/packages/$ARCH/g6094199"
-            #cp tmp_feed/* "deploy/packages/$ARCH/g6094199/"
             mkdir -p "deploy/packages/$ARCH/packages"
-            cp tmp_feed/* "deploy/packages/$ARCH/packages/"
+            rm -f "deploy/packages/$ARCH/packages/wg-peer-names"*.apk
+            cp tmp_feed/wg-peer-names*.apk "deploy/packages/$ARCH/packages/"
+            cp tmp_feed/packages.adb* "deploy/packages/$ARCH/packages/"
           done
 
           # EXTRA-SCHRITT: Generiert den passenden Public-Key direkt aus dem GitHub-Secret
@@ -93,4 +103,4 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./deploy
           publish_branch: gh-pages
-          force_orphan: true
+          keep_files: true

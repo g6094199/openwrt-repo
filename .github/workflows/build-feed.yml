@@ -1,155 +1,88 @@
-name: Build and Sign OpenWrt 25.12 APK Feed
+name: Build and Update OpenWrt Feed
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  actions: write
 
 jobs:
-  build:
-    name: Build Feed
+  start-package-builds:
+    name: Start package builds sequentially
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Feed-Repository
-        uses: actions/checkout@v4
-
-      - name: Build and Sign Packages via OpenWrt SDK
-        id: sdk_build
-        continue-on-error: true
-        uses: openwrt/gh-action-sdk@main
-        env:
-          ARCH: x86_64-openwrt-25.12
-          FEEDNAME: g6094199
-          PACKAGES: wg-peer-names luci-app-nfs-server
-          INDEX: 1
-          PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
-          FEED_DIR: ${{ github.workspace }}
-          ARTIFACTS_DIR: ${{ github.workspace }}
-          BUILD_LOG: 1
-          V: 1
-
-      - name: Diagnose SDK Build Failure
-        if: steps.sdk_build.outcome == 'failure'
-        run: |
-          mkdir -p build-logs
-          if [ -d logs ]; then
-            cp -Rv logs/. build-logs/ || true
-          fi
-
-          echo '## OpenWrt SDK Fehler' >> "$GITHUB_STEP_SUMMARY"
-          found=0
-          if [ -d build-logs ]; then
-            while IFS= read -r file; do
-              if grep -EHi 'Hash mismatch|Wrong hash|No rule|make: \*\*\*|Package.*failed|cannot fetch|package.*failed|No more mirrors|fatal:|error:' "$file" > /tmp/logmatches 2>/dev/null; then
-                found=1
-                echo "### $(basename "$file")" >> "$GITHUB_STEP_SUMMARY"
-                echo '```text' >> "$GITHUB_STEP_SUMMARY"
-                cat /tmp/logmatches | tail -n 40 >> "$GITHUB_STEP_SUMMARY"
-                echo '```' >> "$GITHUB_STEP_SUMMARY"
-                cat /tmp/logmatches | tail -n 40
-              fi
-            done < <(find build-logs -type f -size -10M -print)
-          fi
-          if [ "$found" -eq 0 ]; then
-            echo '::error::Der OpenWrt-SDK-Schritt ist fehlgeschlagen. Vollständige Logs sind als Artefakt build-logs verfügbar.'
-            echo '- Der OpenWrt-SDK-Schritt ist fehlgeschlagen; siehe Artifact **build-logs**.' >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Upload SDK Build Logs
-        if: steps.sdk_build.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+      - name: Run package workflows in sequence
+        uses: actions/github-script@v7
         with:
-          name: openwrt-build-logs
-          path: build-logs/
-          if-no-files-found: warn
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const ref = 'main';
+            const workflows = [
+              'build-wg-friendly.yml',
+              'build-nfs-server.yml',
+              'build-ftp-server.yml'
+            ];
 
-      - name: Stop after SDK Build Failure
-        if: steps.sdk_build.outcome == 'failure'
-        run: exit 1
+            async function latestRunBefore(workflowId) {
+              const runs = await github.paginate(
+                github.rest.actions.listWorkflowRuns,
+                { owner, repo, workflow_id: workflowId, branch: ref, per_page: 100 }
+              );
+              return new Set(runs.map(run => run.id));
+            }
 
-      - name: Prepare Feed for Deployment
-        run: |
-          # Alle offiziellen OpenWrt 25.12 Ziel-Architekturen
-          ARCHS=(
-            "x86_64" "x86_generic" "x86_geode"
-            "aarch64_cortex-a53" "aarch64_cortex-a72" "aarch64_generic"
-            "arm_cortex-a7_neon" "arm_cortex-a9" "arm_cortex-a9_neon" "arm_cortex-a9_vfpv3" "arm_cortex-a15_neon"
-            "arm_arm1176jzf-s_vfp" "arm_arm926ej-s" "arm_fa526" "arm_mpcore" "arm_v7_vfp"
-            "mipsel_24kc" "mipsel_74kc" "mipsel_mips32" "mips_24kc" "mips_74kc" "mips_mips32"
-            "powerpc_464fp" "powerpc_85xx" "arc_arc700" "arc_archs" "riscv64_rv64imafdc_lp64d"
-          )
+            for (const workflowId of workflows) {
+              core.info(`Starting ${workflowId}`);
 
-          mkdir -p tmp_feed
-          
-          # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
-          mapfile -t APK_FILES < <(find bin/ -type f \( -name "wg-peer-names*.apk" -o -name "luci-app-nfs-server*.apk" \) -print)
-          # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
-          # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
-          mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
+              const knownRunIds = await latestRunBefore(workflowId);
 
-          if [ "${#APK_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein wg-peer-names APK wurde im SDK-Ausgabeordner gefunden!"
-            exit 1
-          fi
-          if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein APK-Paketindex wurde im SDK-Ausgabeordner gefunden!"
-            exit 1
-          fi
+              await github.rest.actions.createWorkflowDispatch({
+                owner,
+                repo,
+                workflow_id: workflowId,
+                ref
+              });
 
-          declare -A REQUIRED_APKS=(
-            [wg-peer-names]=0
-            [luci-app-nfs-server]=0
-          )
-          for apk in "${APK_FILES[@]}"; do
-            if [ ! -s "$apk" ]; then
-              echo "Fehler: Leeres APK-Artefakt: $apk"
-              exit 1
-            fi
-            case "$(basename "$apk")" in
-              wg-peer-names*) REQUIRED_APKS[wg-peer-names]=1 ;;
-              luci-app-nfs-server*) REQUIRED_APKS[luci-app-nfs-server]=1 ;;
-            esac
-          done
-          for package in "${!REQUIRED_APKS[@]}"; do
-            if [ "${REQUIRED_APKS[$package]}" -ne 1 ]; then
-              echo "Fehler: Kein APK für $package wurde im SDK-Ausgabeordner gefunden!"
-              exit 1
-            fi
-          done
+              let runId = null;
+              let run = null;
 
-          for apk in "${APK_FILES[@]}"; do
-            cp -v "$apk" tmp_feed/
-          done
-          for index in "${INDEX_FILES[@]}"; do
-            cp -v "$index" tmp_feed/
-          done
+              for (let attempt = 0; attempt < 60; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 5000));
 
-          # Spiegelt die Architektur-unabhängigen Pakete in alle Zielarchitekturen
-          for ARCH in "${ARCHS[@]}"; do
-            echo "Erstelle Feed-Struktur für: $ARCH"
-            #mkdir -p "deploy/packages/$ARCH/g6094199"
-            #cp tmp_feed/* "deploy/packages/$ARCH/g6094199/"
-            mkdir -p "deploy/packages/$ARCH/packages"
-            cp tmp_feed/* "deploy/packages/$ARCH/packages/"
-          done
+                const runs = await github.paginate(
+                  github.rest.actions.listWorkflowRuns,
+                  { owner, repo, workflow_id: workflowId, branch: ref, per_page: 100 }
+                );
 
-          # EXTRA-SCHRITT: Generiert den passenden Public-Key direkt aus dem GitHub-Secret
-          echo "${{ secrets.APK_PRIVATE_KEY }}" > private_key.pem
-          openssl pkey -in private_key.pem -pubout -out "deploy/packages/g6094199.pem"
-          rm -f private_key.pem
-          
-          rm -rf tmp_feed
+                run = runs.find(candidate =>
+                  !knownRunIds.has(candidate.id) &&
+                  candidate.event === 'workflow_dispatch'
+                );
 
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./deploy
-          publish_branch: gh-pages
-          force_orphan: true
+                if (run) {
+                  runId = run.id;
+                  core.info(`Found ${workflowId} run ${runId} with status ${run.status}`);
+
+                  if (run.status === 'completed') break;
+                }
+              }
+
+              if (!runId) {
+                throw new Error(`Could not find the dispatched run for ${workflowId}`);
+              }
+
+              if (run.status !== 'completed') {
+                throw new Error(`Timed out while waiting for ${workflowId} run ${runId}`);
+              }
+
+              if (run.conclusion !== 'success') {
+                throw new Error(`${workflowId} run ${runId} finished with conclusion ${run.conclusion}`);
+              }
+
+              core.info(`Completed ${workflowId} run ${runId} successfully`);
+            }
 
