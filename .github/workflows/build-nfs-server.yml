@@ -63,15 +63,6 @@ jobs:
             exit 1
           fi
 
-          APK_BIN="$(command -v apk || true)"
-          if [ -z "$APK_BIN" ] && [ -x staging_dir/host/bin/apk ]; then
-            APK_BIN="$GITHUB_WORKSPACE/staging_dir/host/bin/apk"
-          fi
-          if [ -z "$APK_BIN" ]; then
-            echo "Fehler: apk wurde weder im PATH noch im OpenWrt-SDK gefunden!"
-            exit 1
-          fi
-
           for apk in "${APK_FILES[@]}"; do
             if [ ! -s "$apk" ]; then
               echo "Fehler: Leeres APK-Artefakt: $apk"
@@ -91,13 +82,33 @@ jobs:
             mkdir -p "$PKGDIR"
             rm -f "$PKGDIR/luci-app-nfs-server"*.apk
             cp tmp_feed/luci-app-nfs-server*.apk "$PKGDIR/"
-            rm -f "$PKGDIR"/packages.adb*
-            (
-              cd "$PKGDIR"
-              "$APK_BIN" index -o packages.adb *.apk
-              "$APK_BIN" sign --key "$GITHUB_WORKSPACE/private_key.pem" packages.adb
-            )
           done
+
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            --workdir "$GITHUB_WORKSPACE" \
+            --env APK_SIGNING_KEY="$GITHUB_WORKSPACE/private_key.pem" \
+            --entrypoint /bin/sh \
+            sdk \
+            -c '
+              APK_BIN=/builder/staging_dir/host/bin/apk
+              if [ ! -x "$APK_BIN" ]; then
+                APK_BIN="$(command -v apk || true)"
+              fi
+              if [ -z "$APK_BIN" ]; then
+                echo "Fehler: apk wurde im OpenWrt-SDK-Container nicht gefunden!" >&2
+                exit 1
+              fi
+              for PKGDIR in "$PWD"/deploy/packages/*/packages; do
+                [ -d "$PKGDIR" ] || continue
+                rm -f "$PKGDIR"/packages.adb*
+                (
+                  cd "$PKGDIR"
+                  "$APK_BIN" index -o packages.adb *.apk
+                  "$APK_BIN" sign --key "$APK_SIGNING_KEY" packages.adb
+                )
+              done
+            '
 
           rm -rf tmp_feed
 
