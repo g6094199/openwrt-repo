@@ -37,7 +37,7 @@ define Package/luci-app-nfs-server/install
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/luci-app-nfs-server/luasrc/controller/nfs-server.lua $(1)/usr/lib/lua/luci/controller/nfs-server.lua
 
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/view/nfs-server
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/luci-app-nfs-server/luasrc/view/nfs-server/main.htm $(1)/usr/lib/lua/luci/view/nfs-server/main.htm
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/luci-app-nfs-server/luasrc/view/main.htm $(1)/usr/lib/lua/luci/view/nfs-server/main.htm
 
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/nfs-server
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/luci-app-nfs-server/htdocs/luci-static/resources/nfs-server/main.js $(1)/www/luci-static/resources/nfs-server/main.js
@@ -55,6 +55,7 @@ define Package/luci-app-nfs-server/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/luci-app-nfs-server/root/etc/init.d/nfs-server $(1)/etc/init.d/nfs-server
 
 	@test -s $(1)/usr/lib/lua/luci/controller/nfs-server.lua
+	@test -s $(1)/usr/lib/lua/luci/view/nfs-server/main.htm
 	@test -s $(1)/www/luci-static/resources/nfs-server/main.js
 endef
 
