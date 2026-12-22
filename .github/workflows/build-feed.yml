@@ -25,7 +25,7 @@ jobs:
         env:
           ARCH: x86_64-openwrt-25.12
           FEEDNAME: g6094199
-          PACKAGES: wg-friendly luci-app-nfs-server
+          PACKAGES: wg-peer-names luci-app-nfs-server
           INDEX: 1
           PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
           FEED_DIR: ${{ github.workspace }}
@@ -82,13 +82,13 @@ jobs:
           mkdir -p tmp_feed
           
           # Sucht die erzeugten .apk und Index-Dateien im SDK-Ausgabeordner
-          mapfile -t APK_FILES < <(find bin/ -type f \( -name "wg-friendly*.apk" -o -name "luci-app-nfs-server*.apk" \) -print)
+          mapfile -t APK_FILES < <(find bin/ -type f \( -name "wg-peer-names*.apk" -o -name "luci-app-nfs-server*.apk" \) -print)
           # Nur den Index des eigenen Feeds übernehmen; sonst überschreiben
           # sich gleichnamige packages.adb aus den SDK-Feeds gegenseitig.
           mapfile -t INDEX_FILES < <(find bin/packages -type f -path '*/g6094199/packages.adb*' -print)
 
           if [ "${#APK_FILES[@]}" -eq 0 ]; then
-            echo "Fehler: Kein wg-friendly APK wurde im SDK-Ausgabeordner gefunden!"
+            echo "Fehler: Kein wg-peer-names APK wurde im SDK-Ausgabeordner gefunden!"
             exit 1
           fi
           if [ "${#INDEX_FILES[@]}" -eq 0 ]; then
@@ -97,7 +97,7 @@ jobs:
           fi
 
           declare -A REQUIRED_APKS=(
-            [wg-friendly]=0
+            [wg-peer-names]=0
             [luci-app-nfs-server]=0
           )
           for apk in "${APK_FILES[@]}"; do
@@ -106,7 +106,7 @@ jobs:
               exit 1
             fi
             case "$(basename "$apk")" in
-              wg-friendly*) REQUIRED_APKS[wg-friendly]=1 ;;
+              wg-peer-names*) REQUIRED_APKS[wg-peer-names]=1 ;;
               luci-app-nfs-server*) REQUIRED_APKS[luci-app-nfs-server]=1 ;;
             esac
           done

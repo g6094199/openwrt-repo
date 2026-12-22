@@ -41,7 +41,7 @@ Refresh the local package index to fetch metadata from the new feed and install 
 apk update
 
 # Install the package
-apk add wg-friendly
+apk add wg-peer-names
 ```
 
 If everything is configured correctly, `apk` will fetch and install the tool seamlessly without throwing any untrusted signature warnings.
